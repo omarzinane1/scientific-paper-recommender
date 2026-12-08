@@ -1,0 +1,43 @@
+# Data files (keep structural placeholders)
+/data/raw/**
+!/data/raw/**/
+!/data/raw/**/.gitkeep
+/data/processed/**
+!/data/processed/.gitkeep
+/data/embeddings/**
+!/data/embeddings/.gitkeep
+
+# Model artifacts (keep structural placeholders)
+/model/artifacts/**
+!/model/artifacts/.gitkeep
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python environments and caches
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node dependencies and build outputs
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Notebooks and logs
+**/.ipynb_checkpoints/
+*.log
+logs/
