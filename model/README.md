@@ -85,6 +85,16 @@ docker compose run --rm model-cpu ruff format --check --config configs/ruff.toml
 docker compose run --rm model-cpu uv pip check --python /opt/venv/bin/python
 ```
 
-Once research code exists, use `pytest-cov` with `--cov=src/research_model --cov-report=term-missing` on the pytest command. There is no coverage threshold while the source is empty. Future GitHub Actions integration can run the locked suite and quality checks.
+Once research code exists, use `pytest-cov` with `--cov=src/research_model --cov-report=term-missing` on the pytest command. There is no coverage threshold while the source is empty. The GitHub Actions workflow runs the locked suite and quality checks.
 
 Planned scientific tests include Scholar Inbox validation, arXiv identifier matching, user-level train/validation/test isolation, leakage prevention, missing ratings, embedding dimensions and finite values, hybrid score normalization and nonnegative alpha/beta/gamma summing to one, duplicate onboarding questions and skip feedback, Precision@K, Recall@K, NDCG@K, training reproducibility and artifact validation. These checks are not implemented yet.
+
+## Continuous integration
+
+`.github/workflows/model-ci.yml` defines Model CI on GitHub-hosted Ubuntu 24.04 runners. Pushes to `main`, `develop` and `feature/model/**`, and pull requests targeting `main` or `develop`, trigger it when `model/**` or the workflow changes. Manual dispatch is also configured, but GitHub requires the workflow to exist on the default branch for manual dispatch. Obsolete runs in the same workflow and branch or pull request are cancelled.
+
+The Python quality job installs uv 0.9.26, caches its dependency downloads using `model/uv.lock`, uses Python 3.11, synchronizes locked development dependencies, checks dependency consistency and runs Ruff and portable tests. Docker-specific tests are skipped in that job. The independent Docker job builds the existing CPU image, prepares empty data paths, grants the container user access only to output directories, and runs the full synthetic suite including mandatory Docker checks. No datasets, embeddings or model weights are needed or uploaded. The jobs have read-only repository permissions and do not retain checkout credentials.
+
+After the workflow is committed and pushed, inspect the Actions tab, select **Model CI**, and open each job and failed step for logs. Reproduce the checks with the local and Docker commands in the testing section above. A successful GitHub-hosted run is still required to validate the workflow; local checks alone do not establish remote success. GitHub Actions usage limits and charges depend on repository visibility and account plan.
+
+Path-filtered workflows should not be configured as unconditional required checks for all pull requests without an always-running status-check strategy, since unrelated changes can leave a required check pending. Coverage thresholds remain deferred until research code exists. Future CI can add synthetic data validation, preprocessing, metadata matching, leakage, embedding, recommender, active-learning, metric, lightweight training and artifact checks. Continuous Training and large-scale NLP processing belong in separately selected compute environments such as Kaggle, not every push; deployment is not configured.
