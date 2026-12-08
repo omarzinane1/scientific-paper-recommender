@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { ArrowLeft, ExternalLink, Info } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorState } from '@/components/common/ErrorState'
+import { FavoriteButton } from '@/components/papers/FavoriteButton'
 import { FeedbackButtons } from '@/components/papers/FeedbackButtons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,9 +22,11 @@ export function PaperDetailPage() {
   const load = useCallback(() => api.papers.get(id), [id])
   const { data: paper, loading, error, refetch } = useAsync(load, `paper:${id}`)
   const [rating, setRating] = useState<RatingValue | null>(null)
+  const [favorite, setFavorite] = useState<boolean | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
   const currentRating = rating ?? paper?.my_rating ?? null
+  const currentFavorite = favorite ?? paper?.is_favorite ?? false
 
   async function handleRate(value: RatingValue) {
     setActionError(null)
@@ -32,6 +35,18 @@ export function PaperDetailPage() {
       setRating(result.value)
     } catch (rateError) {
       setActionError(toMessage(rateError))
+    }
+  }
+
+  async function handleFavorite(next: boolean) {
+    setActionError(null)
+    try {
+      const result = next
+        ? await api.favorites.add(id)
+        : await api.favorites.remove(id)
+      setFavorite(result.is_favorite)
+    } catch (favoriteError) {
+      setActionError(toMessage(favoriteError))
     }
   }
 
@@ -102,6 +117,10 @@ export function PaperDetailPage() {
                 <ExternalLink aria-hidden />
               </a>
             </Button>
+            <FavoriteButton
+              isFavorite={currentFavorite}
+              onToggle={handleFavorite}
+            />
           </div>
 
           <Separator className="my-7" />

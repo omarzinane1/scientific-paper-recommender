@@ -58,9 +58,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
+  const deleteAccount = useCallback(async () => {
+    await api.auth.deleteAccount()
+    setUser(null)
+  }, [])
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, loading, login, register, logout, refresh }),
-    [user, loading, login, register, logout, refresh],
+    () => ({
+      user,
+      loading,
+      login,
+      register,
+      logout,
+      deleteAccount,
+      refresh,
+    }),
+    [user, loading, login, register, logout, deleteAccount, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

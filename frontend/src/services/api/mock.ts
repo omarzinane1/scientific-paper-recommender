@@ -3,15 +3,19 @@ import { ApiError } from './types'
 import type {
   AnswerResult,
   AnswerValue,
+  ExperimentRun,
+  FavoriteResult,
   NextQuestionResult,
   OnboardingSession,
   Page,
   Paper,
+  PaperQuery,
   ProfileSummary,
   Question,
   RankedPaper,
   RatingResult,
   RatingValue,
+  Role,
   User,
 } from './types'
 
@@ -19,6 +23,7 @@ const STORAGE = {
   user: 'spr.mock.user',
   ratings: 'spr.mock.ratings',
   onboarding: 'spr.mock.onboarding',
+  favorites: 'spr.mock.favorites',
 } as const
 
 const MODEL_VERSION = 'mock-v1'
@@ -134,6 +139,14 @@ function writeOnboarding(session: StoredOnboarding) {
   write(STORAGE.onboarding, session)
 }
 
+function readFavorites(): string[] {
+  return read<string[]>(STORAGE.favorites, [])
+}
+
+function writeFavorites(favorites: string[]) {
+  write(STORAGE.favorites, favorites)
+}
+
 function markOnboardingCompleted() {
   const user = readUser()
   if (!user || user.onboarding_completed) return
@@ -153,7 +166,11 @@ function toSession(session: StoredOnboarding): OnboardingSession {
   }
 }
 
-function toPaper(paper: MockPaper, ratings = readRatings()): Paper {
+function toPaper(
+  paper: MockPaper,
+  ratings = readRatings(),
+  favorites = readFavorites(),
+): Paper {
   return {
     id: paper.id,
     title: paper.title,
@@ -163,7 +180,7 @@ function toPaper(paper: MockPaper, ratings = readRatings()): Paper {
     published_at: paper.published_at,
     source_url: paper.source_url,
     my_rating: ratings[paper.id] ?? null,
-    is_favorite: false,
+    is_favorite: favorites.includes(paper.id),
   }
 }
 
@@ -180,6 +197,11 @@ function emailName(email: string) {
   return local
     .replace(/[._-]+/g, ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
+}
+
+function roleForEmail(email: string): Role {
+  // Démo uniquement : le rôle réel est attribué côté serveur.
+  return email.toLowerCase().startsWith('admin@') ? 'admin' : 'user'
 }
 
 function hashString(value: string) {
@@ -301,16 +323,18 @@ async function login(email: string, password: string): Promise<User> {
   if (existing && existing.email !== normalized) {
     remove(STORAGE.ratings)
     remove(STORAGE.onboarding)
+    remove(STORAGE.favorites)
   }
 
+  const role = roleForEmail(normalized)
   const user: User =
     existing && existing.email === normalized
-      ? existing
+      ? { ...existing, role }
       : {
           id: uid('user'),
           email: normalized,
           display_name: emailName(normalized),
-          role: 'user',
+          role,
           onboarding_completed: false,
         }
 
@@ -349,13 +373,14 @@ async function register(
   if (existing && existing.email !== normalized) {
     remove(STORAGE.ratings)
     remove(STORAGE.onboarding)
+    remove(STORAGE.favorites)
   }
 
   const user: User = {
     id: uid('user'),
     email: normalized,
     display_name: displayName.trim(),
-    role: 'user',
+    role: roleForEmail(normalized),
     onboarding_completed: false,
   }
   writeUser(user)
@@ -365,6 +390,12 @@ async function register(
 async function logout() {
   await delay(120)
   remove(STORAGE.user)
+}
+
+async function deleteAccount() {
+  requireUser()
+  await delay(200)
+  resetDemo()
 }
 
 async function currentOnboarding(): Promise<OnboardingSession | null> {
@@ -599,6 +630,68 @@ async function listRecommendations(): Promise<Page<RankedPaper>> {
   }
 }
 
+function searchScore(paper: MockPaper, q: string) {
+  if (!q) return popularityNorm(paper)
+  const terms = q.split(/\s+/).filter(Boolean)
+  const title = paper.title.toLowerCase()
+  const abstract = paper.abstract.toLowerCase()
+  const authors = paper.authors.join(' ').toLowerCase()
+  const categories = paper.categories.join(' ').toLowerCase()
+
+  let score = 0
+  for (const term of terms) {
+    if (title.includes(term)) score += 4
+    if (authors.includes(term)) score += 2.5
+    if (abstract.includes(term)) score += 1.5
+    if (categories.includes(term)) score += 2
+  }
+  return score + popularityNorm(paper) * 0.15
+}
+
+async function listPapers(query: PaperQuery = {}): Promise<Page<Paper>> {
+  requireUser()
+  await delay(200)
+  const q = (query.q ?? '').trim().toLowerCase()
+  const category = (query.category ?? '').trim()
+  const sort = query.sort ?? 'relevance'
+  const page = Math.max(1, Math.floor(query.page ?? 1))
+  const limit = Math.min(50, Math.max(1, Math.floor(query.limit ?? 20)))
+  const terms = q.split(/\s+/).filter(Boolean)
+
+  const filtered = MOCK_PAPERS.filter((paper) => {
+    if (category && !paper.categories.includes(category)) return false
+    if (terms.length === 0) return true
+    const haystack =
+      `${paper.title} ${paper.abstract} ${paper.authors.join(' ')} ${paper.categories.join(' ')}`.toLowerCase()
+    return terms.every((term) => haystack.includes(term))
+  }).sort((left, right) => {
+    if (sort === 'title') return left.title.localeCompare(right.title)
+    if (sort === 'recent') {
+      return right.published_at.localeCompare(left.published_at)
+    }
+    return searchScore(right, q) - searchScore(left, q)
+  })
+
+  const ratings = readRatings()
+  const favorites = readFavorites()
+  const start = (page - 1) * limit
+
+  return {
+    items: filtered
+      .slice(start, start + limit)
+      .map((paper) => toPaper(paper, ratings, favorites)),
+    page,
+    limit,
+    total: filtered.length,
+  }
+}
+
+async function listCategories(): Promise<string[]> {
+  requireUser()
+  await delay(80)
+  return [...new Set(MOCK_PAPERS.flatMap((paper) => paper.categories))].sort()
+}
+
 async function getPaper(id: string): Promise<Paper> {
   requireUser()
   await delay(160)
@@ -629,23 +722,78 @@ async function ratePaper(
   return { paper_id: id, value }
 }
 
+function favoriteResult(id: string, isFavorite: boolean): FavoriteResult {
+  return { paper_id: id, is_favorite: isFavorite }
+}
+
+async function listFavorites(): Promise<Page<Paper>> {
+  requireUser()
+  await delay(160)
+  const ratings = readRatings()
+  const favorites = readFavorites()
+  const items = favorites
+    .map((id) => MOCK_PAPERS.find((paper) => paper.id === id))
+    .filter((paper): paper is MockPaper => Boolean(paper))
+    .map((paper) => toPaper(paper, ratings, favorites))
+
+  return { items, page: 1, limit: 50, total: items.length }
+}
+
+function addFavorite(id: string): Promise<FavoriteResult> {
+  return serialized(async () => {
+    requireUser()
+    await delay(120)
+    if (!MOCK_PAPERS.some((paper) => paper.id === id)) {
+      throw new ApiError('NOT_FOUND', 404, 'Article introuvable.')
+    }
+    const favorites = readFavorites()
+    if (!favorites.includes(id)) {
+      writeFavorites([...favorites, id])
+    }
+    return favoriteResult(id, true)
+  })
+}
+
+function removeFavorite(id: string): Promise<FavoriteResult> {
+  return serialized(async () => {
+    requireUser()
+    await delay(120)
+    writeFavorites(readFavorites().filter((favorite) => favorite !== id))
+    return favoriteResult(id, false)
+  })
+}
+
 async function getProfile(): Promise<ProfileSummary> {
   requireUser()
   await delay(100)
   const ratings = readRatings()
-  const ratedCount = Object.keys(ratings).length
   return {
-    rated_count: ratedCount,
-    usable_count: ratedCount,
-    has_feedback: ratedCount > 0,
-    categories: topCategories(ratings),
+    interests: topCategories(ratings),
+    model_version: MODEL_VERSION,
   }
+}
+
+async function listExperiments(): Promise<Page<ExperimentRun>> {
+  const user = requireUser()
+  await delay(220)
+  if (user.role !== 'admin') {
+    throw new ApiError(
+      'FORBIDDEN',
+      403,
+      'Accès réservé aux administrateurs.',
+    )
+  }
+  // Aucun run réel n'est publié pour le prototype frontend : on ne fabrique
+  // aucun chiffre. Le backend remplacera cette page vide par les résultats
+  // issus de experiments/results.
+  return { items: [], page: 1, limit: 20, total: 0 }
 }
 
 function resetDemo() {
   remove(STORAGE.user)
   remove(STORAGE.ratings)
   remove(STORAGE.onboarding)
+  remove(STORAGE.favorites)
 }
 
 export const mockApi = {
@@ -654,6 +802,7 @@ export const mockApi = {
     login,
     register,
     logout,
+    deleteAccount,
   },
   onboarding: {
     current: currentOnboarding,
@@ -663,14 +812,24 @@ export const mockApi = {
     complete: completeOnboarding,
   },
   papers: {
+    list: listPapers,
+    categories: listCategories,
     get: getPaper,
     rate: ratePaper,
+  },
+  favorites: {
+    list: listFavorites,
+    add: addFavorite,
+    remove: removeFavorite,
   },
   recommendations: {
     list: listRecommendations,
   },
   profile: {
     get: getProfile,
+  },
+  admin: {
+    experiments: listExperiments,
   },
   reset: resetDemo,
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import {
   ClipboardList,
   FlaskConical,
@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   RotateCcw,
+  Search,
   Sparkles,
   UserRound,
   X,
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { useAuth } from '@/features/auth/auth-context'
 import { api } from '@/services/api'
@@ -131,37 +133,39 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
         <Separator className="my-3" />
         <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">
-          À venir
+          Explorer
         </p>
         <NavItem
           to="/app/papers"
           icon={<Library className="size-4" aria-hidden />}
           label="Catalogue"
-          badge="P1"
-          disabled
+          onNavigate={onNavigate}
         />
         <NavItem
           to="/app/favorites"
           icon={<Heart className="size-4" aria-hidden />}
           label="Favoris"
-          badge="P1"
-          disabled
+          onNavigate={onNavigate}
         />
         <NavItem
           to="/app/profile"
           icon={<UserRound className="size-4" aria-hidden />}
           label="Mon profil"
-          badge="P1"
-          disabled
+          onNavigate={onNavigate}
         />
         {user?.role === 'admin' && (
-          <NavItem
-            to="/admin/experiments"
-            icon={<FlaskConical className="size-4" aria-hidden />}
-            label="Expériences"
-            badge="P1"
-            disabled
-          />
+          <>
+            <Separator className="my-3" />
+            <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">
+              Administration
+            </p>
+            <NavItem
+              to="/admin/experiments"
+              icon={<FlaskConical className="size-4" aria-hidden />}
+              label="Expériences"
+              onNavigate={onNavigate}
+            />
+          </>
         )}
       </nav>
 
@@ -202,8 +206,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             <AlertDialogHeader>
               <AlertDialogTitle>Réinitialiser la démonstration ?</AlertDialogTitle>
               <AlertDialogDescription>
-                Cela supprime le compte mock, les évaluations et la session
-                d’onboarding. L’action est irréversible.
+                Cela supprime le compte mock, les évaluations, les favoris et la
+                session d’onboarding. L’action est irréversible.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -226,6 +230,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
   const { user } = useAuth()
 
   useEffect(() => {
@@ -237,9 +242,23 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [mobileOpen])
 
-  const title = location.pathname.startsWith('/app/papers')
-    ? 'Article'
-    : 'Pour vous'
+  const title = location.pathname.startsWith('/admin')
+    ? 'Administration'
+    : location.pathname.startsWith('/app/papers/')
+      ? 'Article'
+      : location.pathname === '/app/papers'
+        ? 'Catalogue'
+        : location.pathname === '/app/favorites'
+          ? 'Favoris'
+          : location.pathname === '/app/profile'
+            ? 'Profil'
+            : 'Pour vous'
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const value = String(new FormData(event.currentTarget).get('q') ?? '').trim()
+    navigate(value ? `/app/papers?q=${encodeURIComponent(value)}` : '/app/papers')
+  }
 
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[240px_1fr]">
@@ -300,6 +319,22 @@ export function AppShell() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <form
+              className="relative hidden md:block"
+              role="search"
+              onSubmit={handleSearch}
+            >
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                name="q"
+                placeholder="Rechercher un article…"
+                aria-label="Rechercher dans le catalogue"
+                className="h-9 w-52 pl-8 lg:w-64"
+              />
+            </form>
             <Badge variant="outline" className="hidden sm:inline-flex">
               Mode démo
             </Badge>

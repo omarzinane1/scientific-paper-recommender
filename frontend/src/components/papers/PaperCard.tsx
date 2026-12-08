@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FavoriteButton } from '@/components/papers/FavoriteButton'
 import { FeedbackButtons } from '@/components/papers/FeedbackButtons'
 import { formatDate } from '@/lib/utils'
 import type {
@@ -14,10 +15,12 @@ export function PaperCard({
   paper,
   ranked,
   onRate,
+  onFavorite,
 }: {
   paper: Paper
   ranked?: RankedPaper
   onRate: (value: RatingValue) => Promise<void>
+  onFavorite?: (next: boolean) => Promise<void>
 }) {
   return (
     <article className="border-b border-border py-7 first:pt-0 last:border-b-0">
@@ -64,6 +67,12 @@ export function PaperCard({
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <FeedbackButtons value={paper.my_rating} onRate={onRate} />
+            {onFavorite && (
+              <FavoriteButton
+                isFavorite={paper.is_favorite}
+                onToggle={onFavorite}
+              />
+            )}
             <Button asChild variant="ghost" size="sm">
               <Link to={`/app/papers/${encodeURIComponent(paper.id)}`}>
                 Voir le détail

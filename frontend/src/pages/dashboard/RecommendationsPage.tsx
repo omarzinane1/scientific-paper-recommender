@@ -19,13 +19,22 @@ export function RecommendationsPage() {
   const load = useCallback(() => api.recommendations.list(), [])
   const { data, loading, error, refetch } = useAsync(load, 'recommendations')
   const [overrides, setOverrides] = useState<Record<string, RatingValue>>({})
+  const [favoriteOverrides, setFavoriteOverrides] = useState<
+    Record<string, boolean>
+  >({})
   const [actionError, setActionError] = useState<string | null>(null)
 
   const items = (data?.items ?? []).map((item) => {
-    const override = overrides[item.paper.id]
-    return override
-      ? { ...item, paper: { ...item.paper, my_rating: override } }
-      : item
+    const rating = overrides[item.paper.id]
+    const favorite = favoriteOverrides[item.paper.id]
+    return {
+      ...item,
+      paper: {
+        ...item.paper,
+        my_rating: rating ?? item.paper.my_rating,
+        is_favorite: favorite ?? item.paper.is_favorite,
+      },
+    }
   })
 
   async function handleRate(paperId: string, value: RatingValue) {
@@ -44,6 +53,21 @@ export function RecommendationsPage() {
       }
     } catch (rateError) {
       setActionError(toMessage(rateError))
+    }
+  }
+
+  async function handleFavorite(paperId: string, next: boolean) {
+    setActionError(null)
+    try {
+      const result = next
+        ? await api.favorites.add(paperId)
+        : await api.favorites.remove(paperId)
+      setFavoriteOverrides((current) => ({
+        ...current,
+        [paperId]: result.is_favorite,
+      }))
+    } catch (favoriteError) {
+      setActionError(toMessage(favoriteError))
     }
   }
 
@@ -135,6 +159,7 @@ export function RecommendationsPage() {
                   paper={item.paper}
                   ranked={item}
                   onRate={(value) => handleRate(item.paper.id, value)}
+                  onFavorite={(next) => handleFavorite(item.paper.id, next)}
                 />
               ))}
             </div>

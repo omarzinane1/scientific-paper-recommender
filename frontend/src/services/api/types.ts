@@ -2,6 +2,7 @@ export type RatingValue = 'like' | 'dislike'
 export type AnswerValue = RatingValue | 'skip'
 export type OnboardingStatus = 'active' | 'completed'
 export type Role = 'user' | 'admin'
+export type PaperSort = 'relevance' | 'recent' | 'title'
 
 export interface User {
   id: string
@@ -30,6 +31,14 @@ export interface Page<T> {
   total: number
 }
 
+export interface PaperQuery {
+  q?: string
+  category?: string
+  page?: number
+  limit?: number
+  sort?: PaperSort
+}
+
 export interface RankedPaper {
   paper: Paper
   rank: number
@@ -55,10 +64,17 @@ export interface Question {
 }
 
 export interface ProfileSummary {
-  rated_count: number
-  usable_count: number
-  has_feedback: boolean
-  categories: string[]
+  interests: string[]
+  model_version: string
+}
+
+export interface ExperimentRun {
+  id: string
+  method: string
+  budget: number
+  metrics: Record<string, number>
+  model_version: string
+  created_at: string
 }
 
 export interface AnswerResult {
@@ -75,6 +91,11 @@ export interface NextQuestionResult {
 export interface RatingResult {
   paper_id: string
   value: RatingValue | null
+}
+
+export interface FavoriteResult {
+  paper_id: string
+  is_favorite: boolean
 }
 
 export class ApiError extends Error {
