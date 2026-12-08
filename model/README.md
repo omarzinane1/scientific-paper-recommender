@@ -35,4 +35,29 @@ uv run --locked jupyter lab --version
 uv pip check
 ```
 
-Future Docker CPU and CI environments should use Python 3.11 and the lockfile; GPU images additionally need a compatible CUDA runtime. Docker configuration is not yet implemented. Kaggle may have a different Python version and preinstalled libraries; verify runtime compatibility separately before using the scientific code and experiment settings there. Automated tests will be added in a later mission.
+## Docker CPU environment
+
+Install Docker Desktop with the Compose V2 plugin and use Linux containers. On Windows, start Docker Desktop and ensure the project drive is available for bind mounts. The CPU Dockerfile is `docker/cpu/Dockerfile`; `compose.yaml` builds `scientific-paper-recommender-model:cpu` from the model directory. It uses the official `python:3.11.18-slim-bookworm` image (index digest `sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1`) and Astral's `uv:0.9.26` (index digest `sha256:9a23023be68b2ed09750ae636228e903a54a05ea56ed03a934d00fe9fbeded4b`), installs the locked development and runtime dependencies, and runs as a non-root user. The image's Python patch release differs from the local 3.11.9 installation. Platform-specific dependencies can differ between Windows and Linux.
+
+The Linux environment is at `/opt/venv`, outside the bind mounts and independent of Windows `.venv`. Source, notebooks, scripts, configs and tests are mounted under `/workspace/model`. The raw dataset mount is read-only at `/workspace/data/raw`; processed data and embeddings are mounted at `/workspace/data/processed` and `/workspace/data/embeddings`. Generated artifacts persist in `model/artifacts/` via `/workspace/model/artifacts`. Future pipelines should use these paths. Write access to host bind mounts depends on host permissions; configure ownership or ACLs for the container user where needed, without granting unrestricted access.
+
+From PowerShell in `model/`, the following are intended validation commands; successful execution depends on a working Docker daemon and image build:
+
+```powershell
+docker compose config --quiet
+docker compose build model-cpu
+docker compose run --rm model-cpu python --version
+docker compose run --rm model-cpu uv --version
+docker compose run --rm model-cpu uv pip check --python /opt/venv/bin/python
+docker compose run --rm model-cpu uv lock --check
+docker compose run --rm model-cpu python -c "import pandas, numpy, scipy, matplotlib, seaborn, pyarrow, pandera.pandas, sklearn, yaml; print('All Docker imports OK')"
+docker compose run --rm model-cpu pytest --version
+docker compose run --rm model-cpu ruff --version
+docker compose run --rm model-cpu jupyter lab --version
+docker compose run --rm model-cpu id
+docker image inspect scientific-paper-recommender-model:cpu
+```
+
+After updating and reviewing the dependency lock, rebuild with `docker compose build model-cpu`; the dependency layer is separate from the source files. The build does not update the lock. If Docker cannot connect, start Docker Desktop and check Linux-container mode; if a mount is inaccessible or unwritable, inspect drive sharing and host ACLs. The build context excludes common datasets, weights, secrets and generated outputs; review new file formats before adding them. Automated testing and training pipeline integration are future work.
+
+GPU support is deferred: it requires Python 3.11, compatible NVIDIA drivers and CUDA runtime, a separate CPU/GPU dependency strategy, PyTorch, Transformers, Sentence Transformers and GPU availability checks. No GPU environment is configured. Kaggle uses a managed environment and cannot be assumed to run this Compose image; compatibility will be checked separately in DS-05.
