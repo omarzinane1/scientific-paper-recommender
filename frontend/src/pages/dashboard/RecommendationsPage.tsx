@@ -51,6 +51,8 @@ export function RecommendationsPage() {
           return next
         })
       }
+      // Le profil mock change : on recharge pour réordonner et exclure l’article.
+      refetch()
     } catch (rateError) {
       setActionError(toMessage(rateError))
     }

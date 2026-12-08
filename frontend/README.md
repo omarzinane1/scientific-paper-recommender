@@ -1,75 +1,69 @@
-# React + TypeScript + Vite
+# Frontend — Research Discovery
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface React du prototype de recommandation d’articles scientifiques
+(cold start). L’application fonctionne entièrement avec des données simulées
+(`mock-v1`) tant que l’API backend n’est pas branchée.
 
-Currently, two official plugins are available:
+## Démarrage
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev      # serveur de développement Vite
+npm run build    # vérification TypeScript + build de production
+npm run lint     # ESLint
+npm run preview  # prévisualisation du build
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Comptes de démonstration
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- N’importe quel email/mot de passe non vides permet de se connecter.
+- L’inscription crée un compte local dans `localStorage`.
+- Un email commençant par `admin@` reçoit le rôle administrateur pour la démo.
+  En production, le rôle est attribué uniquement côté serveur.
+- « Réinitialiser la démo » dans la barre latérale efface le compte local, les
+  évaluations, les favoris et la session d’onboarding.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Toutes les données restent dans le navigateur : aucune requête réseau, aucun
+compte réel, aucun mot de passe stocké.
 
+## Routes
+
+| Route | Écran | Accès |
+| --- | --- | --- |
+| `/` | Accueil public | Public |
+| `/login`, `/register` | Authentification | Public |
+| `/onboarding` | Questionnaire adaptatif | Connecté |
+| `/app/recommendations` | Sélection personnalisée | Connecté |
+| `/app/papers` | Catalogue, recherche, filtres, pagination | Connecté |
+| `/app/papers/:id` | Détail d’un article | Connecté |
+| `/app/favorites` | Articles sauvegardés | Connecté |
+| `/app/profile` | Profil, intérêts, historique, compte | Connecté |
+| `/admin/experiments` | Résultats expérimentaux agrégés | Admin |
+
+## Points de conception
+
+- Scores de classement étiquetés `mock-v1` : ce ne sont pas des probabilités.
+- Aucun résultat expérimental n’est inventé ; la page admin reste vide tant que
+  le backend n’expose pas de runs réels.
+- Les parutions et résumés restent dans leur langue d’origine ; l’interface est
+  en français.
+- États de chargement, vide et erreur récupérable sur chaque écran asynchrone.
+- Actions en cours désactivées, navigation clavier, focus visible et contrastes
+  visés WCAG AA.
+- Déploiement SPA : configurer un fallback vers `index.html` pour les liens
+  profonds (`/app/...`, `/admin/...`).
+
+## Structure
+
+```text
+src/
+  components/   # UI partagée, layout, cartes et boutons d’article
+  features/     # authentification, routes protégées
+  hooks/        # useAsync (chargement asynchrone)
+  mocks/        # catalogue fictif d’articles
+  pages/        # écrans par domaine
+  services/api/ # DTO, contrat d’API et implémentation mock
 ```
+
+Le client API est isolé dans `src/services/api` : remplacer `mock.ts` par un
+client REST sans modifier les composants visuels.

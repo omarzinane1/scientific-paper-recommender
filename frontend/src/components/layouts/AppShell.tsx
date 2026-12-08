@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Logo } from '@/components/common/Logo'
+import { SkipLink } from '@/components/common/SkipLink'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -227,6 +228,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
+function pageTitle(pathname: string) {
+  if (pathname.startsWith('/admin')) return 'Administration'
+  if (pathname.startsWith('/app/papers/')) return 'Article'
+  if (pathname === '/app/papers') return 'Catalogue'
+  if (pathname === '/app/favorites') return 'Favoris'
+  if (pathname === '/app/profile') return 'Profil'
+  return 'Pour vous'
+}
+
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
@@ -242,17 +252,11 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [mobileOpen])
 
-  const title = location.pathname.startsWith('/admin')
-    ? 'Administration'
-    : location.pathname.startsWith('/app/papers/')
-      ? 'Article'
-      : location.pathname === '/app/papers'
-        ? 'Catalogue'
-        : location.pathname === '/app/favorites'
-          ? 'Favoris'
-          : location.pathname === '/app/profile'
-            ? 'Profil'
-            : 'Pour vous'
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [location.pathname])
+
+  const title = pageTitle(location.pathname)
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -260,8 +264,14 @@ export function AppShell() {
     navigate(value ? `/app/papers?q=${encodeURIComponent(value)}` : '/app/papers')
   }
 
+  const headerQuery =
+    location.pathname === '/app/papers'
+      ? (new URLSearchParams(location.search).get('q') ?? '')
+      : ''
+
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[240px_1fr]">
+      <SkipLink />
       <aside className="sticky top-0 hidden h-svh border-r border-sidebar-border bg-sidebar lg:block">
         <SidebarContent />
       </aside>
@@ -329,7 +339,9 @@ export function AppShell() {
                 aria-hidden
               />
               <Input
+                key={`${location.pathname}:${headerQuery}`}
                 name="q"
+                defaultValue={headerQuery}
                 placeholder="Rechercher un article…"
                 aria-label="Rechercher dans le catalogue"
                 className="h-9 w-52 pl-8 lg:w-64"
@@ -344,7 +356,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1">
+        <main id="contenu" tabIndex={-1} className="flex-1">
           <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 lg:py-10">
             <Outlet />
           </div>

@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -64,6 +64,16 @@ export function PaperCard({
           <p className="mt-3 line-clamp-3 text-sm leading-6 text-muted-foreground">
             {paper.abstract}
           </p>
+
+          {ranked?.explanation && (
+            <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
+              <Info className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+              <span>
+                <span className="font-medium text-foreground">Pourquoi ?</span>{' '}
+                {ranked.explanation}
+              </span>
+            </p>
+          )}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <FeedbackButtons value={paper.my_rating} onRate={onRate} />

@@ -3,9 +3,12 @@ import {
   ArrowRight,
   ClipboardList,
   Heart,
+  History,
   LogOut,
   Mail,
   ShieldCheck,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
   UserRound,
 } from 'lucide-react'
@@ -39,6 +42,13 @@ export function ProfilePage() {
   const navigate = useNavigate()
   const load = useCallback(() => api.profile.get(), [])
   const { data, loading, error, refetch } = useAsync(load, 'profile')
+  const loadHistory = useCallback(() => api.profile.history(), [])
+  const {
+    data: history,
+    loading: historyLoading,
+    error: historyError,
+    refetch: refetchHistory,
+  } = useAsync(loadHistory, 'profile-history')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -158,6 +168,81 @@ export function ProfilePage() {
               </Link>
             </Button>
           </div>
+        )}
+      </section>
+
+      <section className="mt-5 rounded-lg border border-border bg-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-serif text-xl">
+            <History className="size-5" aria-hidden />
+            Historique des évaluations
+          </h2>
+          {history && (
+            <Badge variant="outline">{history.total} évaluation(s)</Badge>
+          )}
+        </div>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Articles jugés pertinents ou non pertinents. Les passages ne sont pas
+          enregistrés comme préférences négatives.
+        </p>
+
+        {historyLoading && (
+          <div className="mt-4 space-y-3" aria-busy="true" aria-live="polite">
+            <span className="sr-only">Chargement de l’historique…</span>
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-5 w-2/3" />
+            <Skeleton className="h-5 w-4/5" />
+          </div>
+        )}
+
+        {!historyLoading && historyError && (
+          <div className="mt-4">
+            <ErrorState
+              title="L’historique n’a pas pu être chargé."
+              description={toMessage(historyError)}
+              onRetry={refetchHistory}
+            />
+          </div>
+        )}
+
+        {!historyLoading && !historyError && history && history.items.length === 0 && (
+          <p className="mt-4 text-sm leading-6 text-muted-foreground">
+            Aucune évaluation enregistrée. Utilisez les boutons « Pertinent » et
+            « Non pertinent » sur les articles pour construire cet historique.
+          </p>
+        )}
+
+        {!historyLoading && !historyError && history && history.items.length > 0 && (
+          <ul className="mt-4 divide-y divide-border" aria-label="Évaluations enregistrées">
+            {history.items.map((entry) => (
+              <li
+                key={entry.paper.id}
+                className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0 flex-1">
+                  <Link
+                    to={`/app/papers/${encodeURIComponent(entry.paper.id)}`}
+                    className="font-serif text-base leading-snug hover:text-primary hover:underline hover:underline-offset-4"
+                  >
+                    {entry.paper.title}
+                  </Link>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {entry.paper.categories.join(', ')}
+                  </p>
+                </div>
+                <Badge
+                  variant={entry.value === 'like' ? 'secondary' : 'destructive'}
+                >
+                  {entry.value === 'like' ? (
+                    <ThumbsUp aria-hidden />
+                  ) : (
+                    <ThumbsDown aria-hidden />
+                  )}
+                  {entry.value === 'like' ? 'Pertinent' : 'Non pertinent'}
+                </Badge>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

@@ -43,6 +43,8 @@ export interface RankedPaper {
   paper: Paper
   rank: number
   score: number
+  /** Explication facultative fournie par le moteur (P1). */
+  explanation?: string
   model_version: string
 }
 
@@ -66,6 +68,11 @@ export interface Question {
 export interface ProfileSummary {
   interests: string[]
   model_version: string
+}
+
+export interface RatingEntry {
+  paper: Paper
+  value: RatingValue
 }
 
 export interface ExperimentRun {

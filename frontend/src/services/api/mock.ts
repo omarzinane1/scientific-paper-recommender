@@ -13,6 +13,7 @@ import type {
   ProfileSummary,
   Question,
   RankedPaper,
+  RatingEntry,
   RatingResult,
   RatingValue,
   Role,
@@ -123,28 +124,39 @@ function requireUser() {
   return user
 }
 
+function userKey(base: string) {
+  const user = readUser()
+  return user ? `${base}:${user.email}` : null
+}
+
 function readRatings(): Ratings {
-  return read<Ratings>(STORAGE.ratings, {})
+  const key = userKey(STORAGE.ratings)
+  return key ? read<Ratings>(key, {}) : {}
 }
 
 function writeRatings(ratings: Ratings) {
-  write(STORAGE.ratings, ratings)
+  const key = userKey(STORAGE.ratings)
+  if (key) write(key, ratings)
 }
 
 function readOnboarding() {
-  return read<StoredOnboarding | null>(STORAGE.onboarding, null)
+  const key = userKey(STORAGE.onboarding)
+  return key ? read<StoredOnboarding | null>(key, null) : null
 }
 
 function writeOnboarding(session: StoredOnboarding) {
-  write(STORAGE.onboarding, session)
+  const key = userKey(STORAGE.onboarding)
+  if (key) write(key, session)
 }
 
 function readFavorites(): string[] {
-  return read<string[]>(STORAGE.favorites, [])
+  const key = userKey(STORAGE.favorites)
+  return key ? read<string[]>(key, []) : []
 }
 
 function writeFavorites(favorites: string[]) {
-  write(STORAGE.favorites, favorites)
+  const key = userKey(STORAGE.favorites)
+  if (key) write(key, favorites)
 }
 
 function markOnboardingCompleted() {
@@ -261,6 +273,29 @@ function topCategories(ratings: Ratings) {
     .map(([category]) => category)
 }
 
+function explainRecommendation(
+  paper: MockPaper,
+  affinity: Map<string, number>,
+  ratings: Ratings,
+) {
+  if (Object.keys(ratings).length === 0) {
+    return 'Sélection de démonstration fondée sur la popularité du catalogue, avant tout retour.'
+  }
+  const liked = paper.categories.filter(
+    (category) => (affinity.get(category) ?? 0) > 0,
+  )
+  if (liked.length > 0) {
+    return `Proche des catégories que vous avez jugées pertinentes : ${liked.join(', ')}.`
+  }
+  const disliked = paper.categories.filter(
+    (category) => (affinity.get(category) ?? 0) < 0,
+  )
+  if (disliked.length === paper.categories.length) {
+    return 'Proposé pour diversifier vos catégories habituelles, sans préférence enregistrée pour celle-ci.'
+  }
+  return 'Retenu pour équilibrer les catégories de votre sélection de démonstration.'
+}
+
 function selectNextPaper(session: StoredOnboarding) {
   const ratings = readRatings()
   const asked = new Set(session.asked_paper_ids)
@@ -320,11 +355,6 @@ async function login(email: string, password: string): Promise<User> {
   }
 
   const existing = readUser()
-  if (existing && existing.email !== normalized) {
-    remove(STORAGE.ratings)
-    remove(STORAGE.onboarding)
-    remove(STORAGE.favorites)
-  }
 
   const role = roleForEmail(normalized)
   const user: User =
@@ -369,13 +399,6 @@ async function register(
     )
   }
 
-  const existing = readUser()
-  if (existing && existing.email !== normalized) {
-    remove(STORAGE.ratings)
-    remove(STORAGE.onboarding)
-    remove(STORAGE.favorites)
-  }
-
   const user: User = {
     id: uid('user'),
     email: normalized,
@@ -393,9 +416,10 @@ async function logout() {
 }
 
 async function deleteAccount() {
-  requireUser()
+  const user = requireUser()
   await delay(200)
-  resetDemo()
+  clearUserData(user)
+  remove(STORAGE.user)
 }
 
 async function currentOnboarding(): Promise<OnboardingSession | null> {
@@ -619,6 +643,7 @@ async function listRecommendations(): Promise<Page<RankedPaper>> {
     paper: toPaper(paper, ratings),
     rank: index + 1,
     score: Math.max(0, Math.min(1, baseScore(paper, affinity, seed))),
+    explanation: explainRecommendation(paper, affinity, ratings),
     model_version: MODEL_VERSION,
   }))
 
@@ -773,6 +798,21 @@ async function getProfile(): Promise<ProfileSummary> {
   }
 }
 
+async function listRatingHistory(): Promise<Page<RatingEntry>> {
+  requireUser()
+  await delay(140)
+  const ratings = readRatings()
+  const favorites = readFavorites()
+  const items = Object.entries(ratings)
+    .map(([id, value]) => {
+      const paper = MOCK_PAPERS.find((candidate) => candidate.id === id)
+      return paper ? { paper: toPaper(paper, ratings, favorites), value } : null
+    })
+    .filter((entry): entry is RatingEntry => entry !== null)
+
+  return { items, page: 1, limit: 50, total: items.length }
+}
+
 async function listExperiments(): Promise<Page<ExperimentRun>> {
   const user = requireUser()
   await delay(220)
@@ -789,11 +829,17 @@ async function listExperiments(): Promise<Page<ExperimentRun>> {
   return { items: [], page: 1, limit: 20, total: 0 }
 }
 
+function clearUserData(user: User) {
+  remove(`${STORAGE.ratings}:${user.email}`)
+  remove(`${STORAGE.onboarding}:${user.email}`)
+  remove(`${STORAGE.favorites}:${user.email}`)
+}
+
 function resetDemo() {
-  remove(STORAGE.user)
-  remove(STORAGE.ratings)
-  remove(STORAGE.onboarding)
-  remove(STORAGE.favorites)
+  if (!hasStorage()) return
+  for (const key of Object.keys(window.localStorage)) {
+    if (key.startsWith('spr.mock.')) remove(key)
+  }
 }
 
 export const mockApi = {
@@ -827,6 +873,7 @@ export const mockApi = {
   },
   profile: {
     get: getProfile,
+    history: listRatingHistory,
   },
   admin: {
     experiments: listExperiments,
