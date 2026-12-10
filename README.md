@@ -2,28 +2,11 @@
 
 Scientific paper recommendation system using Hybrid Active Learning for User Cold Start.
 
-## Démarrage rapide
+The repository contains a React frontend prototype that uses simulated data
+(`mock-v1`). The backend is not runnable yet.
 
-Le frontend fonctionne avec des données simulées ; le backend n’est pas encore
-exécutable dans ce dépôt.
+## Documentation
 
-Prérequis : Node.js récent avec `npm`.
-
-Linux / macOS :
-
-```bash
-./scripts/run.linux.sh
-```
-
-Windows :
-
-```bat
-scripts\run.win.bat
-```
-
-Le script installe les dépendances du frontend au premier lancement, puis ouvre
-Vite sur <http://127.0.0.1:5173>. Utiliser `SPR_HOST` et `SPR_PORT` pour changer
-l’adresse ou le port.
-
-La documentation du frontend (écrans, comptes de démonstration, limites) se
-trouve dans [`frontend/README.md`](frontend/README.md).
+- [Frontend](frontend/README.md): setup, run scripts, demo accounts, routes,
+  tests, design limits, and structure.
+- [Scripts](scripts/): platform launchers for the frontend.

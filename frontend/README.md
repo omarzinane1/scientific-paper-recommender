@@ -1,22 +1,53 @@
-# Frontend — Research Discovery
+# Frontend : Research Discovery
 
 Interface React du prototype de recommandation d’articles scientifiques
-(cold start). L’application fonctionne entièrement avec des données simulées
-(`mock-v1`) tant que l’API backend n’est pas branchée.
+(cold start). L’application utilise des données simulées (`mock-v1`) tant que
+l’API backend n’est pas branchée.
+
+## Prérequis
+
+Node.js avec `npm`.
 
 ## Démarrage
+
+Depuis la racine du dépôt, Linux / macOS :
+
+```bash
+./scripts/run.linux.sh
+```
+
+Windows :
+
+```bat
+scripts\run.win.bat
+```
+
+Le script installe les dépendances au premier lancement, puis démarre Vite sur
+<http://127.0.0.1:5173>. `SPR_HOST` change l’adresse, `SPR_PORT` change le port.
+
+Depuis `frontend/` :
 
 ```bash
 npm install
 npm run dev      # serveur de développement Vite
 npm run build    # vérification TypeScript + build de production
 npm run lint     # ESLint
+npm test         # tests Vitest
 npm run preview  # prévisualisation du build
 ```
 
+## Tests
+
+`npm test` lance Vitest avec React Testing Library et jsdom. Les tests couvrent
+les écrans, les parcours d’authentification et d’onboarding, le client mock, les
+gardes de routes et les scripts de lancement. Le stockage reste dans
+`localStorage` et aucune requête réseau n’est émise.
+
+Les fichiers se trouvent dans `tests/`.
+
 ## Comptes de démonstration
 
-- N’importe quel email/mot de passe non vides permet de se connecter.
+- N’importe quel email et mot de passe non vides permettent de se connecter.
 - L’inscription crée un compte local dans `localStorage`.
 - Un email commençant par `admin@` reçoit le rôle administrateur pour la démo.
   En production, le rôle est attribué uniquement côté serveur.
@@ -63,6 +94,7 @@ src/
   mocks/        # catalogue fictif d’articles
   pages/        # écrans par domaine
   services/api/ # DTO, contrat d’API et implémentation mock
+tests/          # tests Vitest et React Testing Library
 ```
 
 Le client API est isolé dans `src/services/api` : remplacer `mock.ts` par un
