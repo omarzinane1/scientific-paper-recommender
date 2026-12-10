@@ -1,0 +1,24 @@
+environment: kaggle-research
+local_python: '3.11'
+local_python_range: '>=3.11,<3.12'
+input_root: /kaggle/input
+working_root: /kaggle/working
+execution_mode: cpu
+random_seed: 42
+stage_dependencies:
+  basic_eda: [numpy, pandas, matplotlib, seaborn]
+  pandera_validation: [numpy, pandas, matplotlib, seaborn, pandera]
+  combined_processing: [numpy, pandas, matplotlib, seaborn, pandera, pyarrow]
+datasets:
+  scholar_inbox:
+    source: https://github.com/avg-dev/scholar_inbox_datasets
+    mount_path: null
+    local_path: data/raw/scholar_inbox  # Relative to the repository root; opt in explicitly.
+    files: [rated_papers.csv, implicit_interactions.csv]
+  arxiv:
+    source: Cornell-University/arxiv
+    mount_path: null
+    observed_file: /kaggle/input/datasets/Cornell-University/arxiv/arxiv-metadata-oai-snapshot.json
+    observed_size_bytes: 5776821150
+    files: [arxiv-metadata-oai-snapshot.json]
+outputs: [processed, embeddings, models, metrics, reports, artifacts]
