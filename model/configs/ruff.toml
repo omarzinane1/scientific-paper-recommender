@@ -1,0 +1,6 @@
+target-version = "py311"
+line-length = 100
+extend-exclude = [".venv", "artifacts", ".ipynb_checkpoints", ".pytest_cache", ".ruff_cache"]
+
+[lint]
+select = ["E", "F", "I", "W"]

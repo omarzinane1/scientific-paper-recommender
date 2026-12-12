@@ -1,0 +1,24 @@
+paths:
+  explicit: ../data/raw/scholar_inbox/rated_papers.csv
+  implicit: ../data/raw/scholar_inbox/implicit_interactions.csv
+  output: ../data/processed/scholar_inbox
+  reports: artifacts/reports/preprocessing
+  validation_config: configs/data/validation.yaml
+identifiers:
+  trim: true
+  arxiv_version_policy: preserve
+ratings:
+  allowed: ['1', '-1']
+  semantics: unverified
+  binary_mapping: null
+timestamps:
+  format: mixed
+  timezone: UTC
+  assumption: Naive source timestamps are assumed UTC; original timezone is unverified.
+duplicates:
+  exact: keep
+  contradictory: keep
+output_format: parquet
+random_seed: 42
+logging: INFO
+minimum_group_size: 10
