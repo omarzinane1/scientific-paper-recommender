@@ -1,0 +1,17 @@
+services:
+  model-cpu:
+    image: scientific-paper-recommender-model:cpu
+    build:
+      context: .
+      dockerfile: docker/cpu/Dockerfile
+    working_dir: /workspace/model
+    volumes:
+      - ./src:/workspace/model/src
+      - ./notebooks:/workspace/model/notebooks
+      - ./scripts:/workspace/model/scripts
+      - ./configs:/workspace/model/configs
+      - ./tests:/workspace/model/tests
+      - ../data/raw:/workspace/data/raw:ro
+      - ../data/processed:/workspace/data/processed
+      - ../data/embeddings:/workspace/data/embeddings
+      - ./artifacts:/workspace/model/artifacts

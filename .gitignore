@@ -41,3 +41,6 @@ coverage/
 **/.ipynb_checkpoints/
 *.log
 logs/
+
+# Local-only files and folders (docs.local/, *.local)
+*.local
