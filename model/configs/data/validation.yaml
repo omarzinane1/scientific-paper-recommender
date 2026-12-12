@@ -1,0 +1,31 @@
+sources:
+  scholar_inbox: https://github.com/avg-dev/scholar_inbox_datasets
+paths:
+  explicit: ../data/raw/scholar_inbox/rated_papers.csv
+  implicit: ../data/raw/scholar_inbox/implicit_interactions.csv
+  output: artifacts/reports/validation
+columns:
+  explicit: [arxiv_id, user_id, rating, time]
+  implicit: [arxiv_id, user_id, time]
+  unexpected: WARNING
+ratings:
+  allowed: ['1', '-1']
+  semantics: Numeric sign interpretation remains unverified by the source documentation.
+identifiers:
+  require_string: true
+timestamps:
+  nullable: true
+  format: mixed
+  timezone: UTC
+  assumption: Naive timestamps interpreted as UTC for checking only; source timezone unverified.
+duplicates:
+  exact: WARNING
+  repeated_pairs: WARNING
+  different_times: INFO
+  contradictory_ratings: WARNING
+warning_thresholds:
+  missing_timestamps: 0
+minimum_group_size: 10
+fail_fast: false
+logging: INFO
+random_seed: 42
