@@ -12,7 +12,16 @@ backend.
 
 ## Démarrage
 
-Démarrer le backend depuis `backend/` :
+Depuis la racine du dépôt, un seul script démarre Postgres (ou SQLite),
+applique les migrations, lance l’API et le frontend :
+
+```bash
+./scripts/dev.linux.sh
+```
+
+Ouvrir <http://127.0.0.1:5173>. Ctrl+C arrête l’API et le frontend.
+
+Sinon, démarrer le backend depuis `backend/` :
 
 ```bash
 uv sync --locked

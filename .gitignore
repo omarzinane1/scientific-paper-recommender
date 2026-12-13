@@ -37,6 +37,11 @@ coverage/
 .vite/
 *.tsbuildinfo
 
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
 # Notebooks and logs
 **/.ipynb_checkpoints/
 *.log
