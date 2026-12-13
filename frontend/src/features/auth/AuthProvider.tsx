@@ -58,8 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
-  const deleteAccount = useCallback(async () => {
-    await api.auth.deleteAccount()
+  const deleteAccount = useCallback(async (password: string) => {
+    await api.auth.deleteAccount(password)
     setUser(null)
   }, [])
 
