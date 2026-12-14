@@ -11,6 +11,7 @@ from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.errors import install_exception_handlers
 from app.db.engine import create_engine_for
+from app.db.seed import seed_papers
 from app.middleware.request_context import RequestContextMiddleware
 from app.utils.time import utcnow
 
@@ -50,6 +51,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     install_exception_handlers(app, settings)
     app.include_router(api_router, prefix=settings.api_prefix)
+
+    @app.on_event("startup")
+    def seed() -> None:
+        # shortcut: seed runs on every process start; no-op after first insert.
+        db = app.state.session_factory()
+        try:
+            seed_papers(db)
+        finally:
+            db.close()
 
     @app.get("/health/ready", include_in_schema=False)
     def readiness(request: Request) -> JSONResponse:
