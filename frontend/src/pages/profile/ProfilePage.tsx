@@ -27,6 +27,8 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/auth-context'
 import { useAsync } from '@/hooks/useAsync'
@@ -50,6 +52,7 @@ export function ProfilePage() {
     refetch: refetchHistory,
   } = useAsync(loadHistory, 'profile-history')
   const [busy, setBusy] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
   const [actionError, setActionError] = useState<string | null>(null)
 
   async function handleLogout() {
@@ -58,10 +61,14 @@ export function ProfilePage() {
   }
 
   async function handleDelete() {
+    if (!deletePassword) {
+      setActionError('Saisissez votre mot de passe pour confirmer.')
+      return
+    }
     setBusy(true)
     setActionError(null)
     try {
-      await deleteAccount()
+      await deleteAccount(deletePassword)
       navigate('/')
     } catch (deleteError) {
       setActionError(toMessage(deleteError))
@@ -295,15 +302,6 @@ export function ProfilePage() {
           session d’onboarding et les favoris stockés dans ce navigateur.
         </p>
 
-        {actionError && (
-          <p
-            className="mt-3 rounded-md border border-destructive/30 bg-card px-3 py-2 text-sm text-destructive"
-            role="alert"
-          >
-            {actionError}
-          </p>
-        )}
-
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
@@ -321,10 +319,28 @@ export function ProfilePage() {
             <AlertDialogHeader>
               <AlertDialogTitle>Supprimer le compte ?</AlertDialogTitle>
               <AlertDialogDescription>
-                Toutes les données locales de démonstration seront effacées.
-                Cette action est irréversible.
+                Le compte, les évaluations, la session d’onboarding et les
+                favoris seront supprimés. Cette action est irréversible.
               </AlertDialogDescription>
             </AlertDialogHeader>
+            <div className="mt-4 grid gap-2">
+              <Label htmlFor="delete-password">Mot de passe</Label>
+              <Input
+                id="delete-password"
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(event) => setDeletePassword(event.target.value)}
+              />
+            </div>
+            {actionError && (
+              <p
+                className="mt-3 rounded-md border border-destructive/30 bg-card px-3 py-2 text-sm text-destructive"
+                role="alert"
+              >
+                {actionError}
+              </p>
+            )}
             <AlertDialogFooter>
               <AlertDialogCancel>Annuler</AlertDialogCancel>
               <AlertDialogAction

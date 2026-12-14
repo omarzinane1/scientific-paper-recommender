@@ -101,7 +101,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     navigate('/')
   }
 
-  function resetDemo() {
+  async function resetDemo() {
+    try {
+      await api.auth.logout()
+    } catch {
+      // The local reset still runs when the backend session is already gone.
+    }
     api.reset()
     window.location.assign('/')
   }

@@ -75,7 +75,7 @@ describe('ProfilePage', () => {
     expect(logout).toHaveBeenCalled()
   })
 
-  it('deletes the account after confirmation', async () => {
+  it('requires the password before deleting the account', async () => {
     const user = userEvent.setup()
     const deleteAccount = vi.fn(async () => {})
     seedUser()
@@ -87,15 +87,23 @@ describe('ProfilePage', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Supprimer mon compte' }),
     )
-    expect(
-      await screen.findByRole('heading', { name: 'Supprimer le compte ?' }),
-    ).toBeInTheDocument()
+    await screen.findByRole('heading', { name: 'Supprimer le compte ?' })
+    await user.click(
+      screen.getByRole('button', { name: 'Supprimer définitivement' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Saisissez votre mot de passe pour confirmer.',
+    )
+    expect(deleteAccount).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText('Mot de passe'), 'demo-password-123')
     await user.click(
       screen.getByRole('button', { name: 'Supprimer définitivement' }),
     )
 
     expect(await screen.findByRole('heading', { name: 'Accueil' })).toBeInTheDocument()
-    expect(deleteAccount).toHaveBeenCalled()
+    expect(deleteAccount).toHaveBeenCalledWith('demo-password-123')
   })
 })
 
