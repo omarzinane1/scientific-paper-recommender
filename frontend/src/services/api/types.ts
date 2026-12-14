@@ -12,6 +12,18 @@ export interface User {
   onboarding_completed: boolean
 }
 
+export interface AuthApi {
+  me(): Promise<User | null>
+  login(email: string, password: string): Promise<User>
+  register(
+    displayName: string,
+    email: string,
+    password: string,
+  ): Promise<User>
+  logout(): Promise<void>
+  deleteAccount(password: string): Promise<void>
+}
+
 export interface Paper {
   id: string
   title: string

@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-spr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-spr}
+      POSTGRES_DB: ${POSTGRES_DB:-spr}
+    ports:
+      - "5432:5432"
+    volumes:
+      - spr_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-spr} -d ${POSTGRES_DB:-spr}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-spr}:${POSTGRES_PASSWORD:-spr}@db:5432/${POSTGRES_DB:-spr}
+      APP_ORIGIN: ${APP_ORIGIN:-http://127.0.0.1:5173}
+      SESSION_COOKIE_SECURE: "false"
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  spr_pgdata:
