@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Démarre le frontend du prototype. Le backend n'est pas encore exécutable.
-# Variables optionnelles : SPR_HOST (défaut 127.0.0.1) et SPR_PORT (défaut 5173).
+# Démarre le frontend du prototype. Le backend FastAPI doit tourner séparément
+# pour l'authentification.
+# Variables optionnelles : SPR_HOST (défaut 127.0.0.1), SPR_PORT (défaut 5173)
+# et SPR_API_URL (défaut http://127.0.0.1:8000).
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"

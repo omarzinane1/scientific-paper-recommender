@@ -11,7 +11,7 @@ export interface AuthContextValue {
     password: string,
   ) => Promise<User>
   logout: () => Promise<void>
-  deleteAccount: () => Promise<void>
+  deleteAccount: (password: string) => Promise<void>
   refresh: () => Promise<void>
 }
 

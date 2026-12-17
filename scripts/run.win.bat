@@ -1,8 +1,10 @@
 @echo off
 setlocal EnableExtensions
 
-rem Demarre le frontend du prototype. Le backend n'est pas encore executable.
-rem Variables optionnelles : SPR_HOST (defaut 127.0.0.1) et SPR_PORT (defaut 5173).
+rem Demarre le frontend du prototype. Le backend FastAPI doit tourner separement
+rem pour l'authentification.
+rem Variables optionnelles : SPR_HOST (defaut 127.0.0.1), SPR_PORT (defaut 5173)
+rem et SPR_API_URL (defaut http://127.0.0.1:8000).
 
 for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI"
 set "FRONTEND_DIR=%ROOT_DIR%\frontend"
