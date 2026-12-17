@@ -1,0 +1,17 @@
+kaggle:
+  input_root: /kaggle/input
+  snapshot: /kaggle/input/datasets/Cornell-University/arxiv/arxiv-metadata-oai-snapshot.json
+  working_root: /kaggle/working/arxiv_metadata
+local:
+  metadata_artifact: ../data/processed/arxiv/arxiv_metadata.parquet
+  output: ../data/processed/arxiv
+  reports: artifacts/reports/metadata
+batch_size: 10000
+selected_fields: [id, title, abstract, authors, categories, doi, update_date]
+required_fields: [id]
+text_policy: collapse_whitespace
+arxiv_version_policy: preserve
+duplicate_policy: skip_identical_error_conflicting
+parquet_compression: zstd
+logging: INFO
+random_seed: 42
