@@ -14,6 +14,6 @@ class Paper(Base):
     abstract: Mapped[str] = mapped_column(Text, nullable=False)
     authors: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     categories: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
-    published_at: Mapped[date] = mapped_column(Date, nullable=False)
+    published_at: Mapped[date | None] = mapped_column(Date, nullable=True)
     source_url: Mapped[str] = mapped_column(String(512), nullable=False)
     popularity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

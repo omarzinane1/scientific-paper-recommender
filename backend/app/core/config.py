@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     password_max_length: int = Field(default=128, ge=16)
     admin_emails: str = ""
 
+    recommender_mode: Literal["mock", "hybrid"] = "mock"
+    model_artifact_path: str | None = None
+
     @property
     def secure_cookie(self) -> bool:
         if self.session_cookie_secure is not None:
