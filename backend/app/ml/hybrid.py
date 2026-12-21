@@ -1,6 +1,6 @@
 """Adapter for the full-scale hybrid recommendation model."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 from research_model.embeddings.loader import load_artifacts
@@ -17,10 +17,8 @@ class HybridRecommender:
         self.catalog = artifacts.catalog
 
         self.paper_ids = artifacts.index["arxiv_id"].tolist()
-        self.row_by_id = {
-            paper_id: row
-            for row, paper_id in enumerate(self.paper_ids)
-        }
+
+        self.row_by_id = {paper_id: row for row, paper_id in enumerate(self.paper_ids)}
 
         self.engine = RecommendationEngine(
             artifacts.matrix,
@@ -45,11 +43,22 @@ class HybridRecommender:
 
         return encoded
 
+    def _encode_excluded(
+        self,
+        excluded_ids: Iterable[str],
+    ) -> set[int]:
+        return {
+            self.row_by_id[paper_id]
+            for paper_id in excluded_ids
+            if paper_id in self.row_by_id
+        }
+
     def select_next(
         self,
         *,
         answers: Mapping[str, str],
         budget: int = 5,
+        excluded_ids: Iterable[str] = (),
     ) -> str | None:
         if not isinstance(budget, int) or not 0 <= budget <= 20:
             raise ValueError("Invalid budget")
@@ -57,9 +66,13 @@ class HybridRecommender:
         if len(answers) >= budget:
             return None
 
+        encoded_answers = self._encode(answers)
+        encoded_excluded = self._encode_excluded(excluded_ids)
+
         row = self.engine.next_question(
-            self._encode(answers),
+            encoded_answers,
             budget=budget,
+            excluded=encoded_excluded,
         )
 
         if row is None:
@@ -72,10 +85,15 @@ class HybridRecommender:
         *,
         answers: Mapping[str, str],
         limit: int = 10,
+        excluded_ids: Iterable[str] = (),
     ) -> list[RankedCandidate]:
+        encoded_answers = self._encode(answers)
+        encoded_excluded = self._encode_excluded(excluded_ids)
+
         ranked = self.engine.recommend(
-            self._encode(answers),
+            encoded_answers,
             k=limit,
+            excluded=encoded_excluded,
         )
 
         return [

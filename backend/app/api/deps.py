@@ -36,3 +36,22 @@ def get_auth_context(
 DbDep = Annotated[Session, Depends(get_db)]
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 AuthDep = Annotated[AuthContext, Depends(get_auth_context)]
+
+
+def get_recommender(request: Request):
+    return request.app.state.recommender
+
+
+def get_current_model_version(request: Request) -> str:
+    return request.app.state.model_version
+
+
+RecommenderDep = Annotated[
+    object,
+    Depends(get_recommender),
+]
+
+ModelVersionDep = Annotated[
+    str,
+    Depends(get_current_model_version),
+]

@@ -41,12 +41,14 @@ class PaperRepository:
         total = int(self.db.scalar(count_stmt) or 0)
 
         if sort == "recent":
-            stmt = stmt.order_by(Paper.published_at.desc(), Paper.id)
+            stmt = stmt.order_by(Paper.published_at.desc().nulls_last(), Paper.id)
         elif sort == "title":
             stmt = stmt.order_by(Paper.title.asc(), Paper.id)
         else:
             stmt = stmt.order_by(
-                Paper.popularity.desc(), Paper.published_at.desc(), Paper.id
+                Paper.popularity.desc(),
+                Paper.published_at.desc().nulls_last(),
+                Paper.id,
             )
 
         stmt = stmt.offset((page - 1) * limit).limit(limit)

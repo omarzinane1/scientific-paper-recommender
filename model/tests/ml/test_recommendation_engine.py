@@ -146,3 +146,41 @@ def test_invalid_budget(engine, budget):
 def test_invalid_k(engine, k):
     with pytest.raises(ValueError):
         engine.recommend({}, k=k)
+
+
+def test_exclusion_does_not_consume_budget(engine):
+    row = engine.next_question(
+        {},
+        budget=1,
+        excluded={0, 1},
+    )
+    assert row is not None
+    assert row not in {0, 1}
+
+
+def test_all_candidates_excluded(engine):
+    excluded = set(range(engine.X.shape[0]))
+
+    assert engine.next_question({}, excluded=excluded) is None
+    assert engine.recommend({}, excluded=excluded) == []
+
+
+def test_recommendation_historical_exclusions(engine):
+    ranked = engine.recommend(
+        {2: "like"},
+        k=10,
+        excluded={0, 1},
+    )
+
+    assert len(ranked) == engine.X.shape[0] - 3
+    assert all(row not in {0, 1, 2} for row, _ in ranked)
+
+
+def test_overlapping_exclusions(engine):
+    ranked = engine.recommend(
+        {0: "like"},
+        k=10,
+        excluded={0, 1},
+    )
+
+    assert len(ranked) == engine.X.shape[0] - 2
