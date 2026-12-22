@@ -1,33 +1,7 @@
-# ML mock contract
+# Adaptateur ML
 
-This package defines the interface used by the API. The other developer can
-replace `MockRecommenderEngine` with the real engine without changing routes or
-schemas.
+HybridRecommender charge les artefacts via research_model.embeddings.loader et délègue le calcul à RecommendationEngine. Il mappe les identifiants arXiv vers les lignes, ignore les identifiants inconnus et transmet les exclusions historiques. Le runtime sélectionne mock ou hybrid via RECOMMENDER_MODE et MODEL_ARTIFACT_PATH. Les versions sont issues des manifestes, pas d’un libellé fixe.
 
-## Interface
+MiniLM : 354613 × 384, dense_npy, mmap lecture seule. TF-IDF : 354613 × 30000, sparse_csr. Les deux sont pris en charge par le même moteur. Les bundles sont vérifiés avant utilisation. Le démarrage hybride exige la présence des articles correspondants en base. Les recommandations ne nécessitent pas de téléchargement du modèle Transformer à l’exécution.
 
-`RecommenderEngine` (`base.py`):
-
-- `select_next(candidates, asked_ids, feedback) -> paper_id | None`
-- `recommend(candidates, feedback, limit) -> list[RankedCandidate]`
-- `model_version: str`
-
-`Feedback.value` is only `like` or `dislike`. Skipped onboarding questions are
-not feedback.
-
-## Current mock
-
-`MockRecommenderEngine` (`mock.py`, `model_version="mock-v1"`):
-
-- `select_next`: popularity order, excludes asked IDs.
-- `recommend`: popularity plus category affinity from explicit feedback.
-
-The mock is deterministic and uses no trained artifact.
-
-## Expected real engine
-
-- Load a validated artifact from `model/artifacts/` (or configured path).
-- Keep the same method signatures.
-- Return `model_version` matching the artifact manifest.
-- Exclude rated and asked papers before ranking.
-- Handle zero feedback and single-class feedback.
+Voir [reproductibilité](../../../docs/REPRODUCIBILITY.md) et [démarrage](../../../docs/QUICKSTART.md). Les tests de concurrence en mock ne remplacent pas un test de charge MiniLM.

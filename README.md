@@ -1,35 +1,20 @@
-# scientific-paper-recommender
+# Research Discovery
 
-Scientific paper recommendation system using Hybrid Active Learning for User Cold Start.
+Atténuation du démarrage à froid dans la recommandation d’articles scientifiques par apprentissage actif hybride.
 
-The repository contains a React frontend prototype that uses simulated data
-(`mock-v1`) and a FastAPI backend with an authentication slice.
+Prototype de recherche intégré : React/TypeScript, FastAPI, PostgreSQL et moteur MiniLM ou TF-IDF. Le catalogue ML contient 354 613 articles. MiniLM est le candidat expérimental retenu sur validation, non un modèle certifié en production.
 
-## Quick start
+## Démarrage
 
-Linux and macOS, from the repository root:
-
-```bash
-./scripts/dev.linux.sh
-```
-
-The script checks prerequisites, creates `backend/.env` when missing, starts
-Postgres through Docker when available (otherwise SQLite), applies migrations,
-waits for the API, then runs Vite. Open <http://127.0.0.1:5173> and press
-Ctrl+C to stop the API and the frontend. Postgres keeps running.
-
-Optional environment variables: `SPR_DB=postgres|sqlite|auto`,
-`SPR_DATABASE_URL`, `SPR_HOST`, `SPR_PORT`, `SPR_API_PORT`, and
-`SPR_ADMIN_EMAILS`.
-
-Windows: start the backend manually from `backend/` (see the
-[backend README](backend/README.md)) and the frontend with
-`scripts\run.win.bat`.
+Suivre [le guide de démarrage](docs/QUICKSTART.md). Les artefacts et données ne sont pas distribués dans Git.
 
 ## Documentation
 
-- [Backend](backend/README.md): FastAPI auth contract, session security, Postgres,
-  migrations, tests, and next slices.
-- [Frontend](frontend/README.md): setup, run scripts, demo accounts, routes,
-  tests, design limits, and structure.
-- [Scripts](scripts/): platform launchers for the frontend.
+- [Architecture](docs/ARCHITECTURE.md)
+- [Reproductibilité](docs/REPRODUCIBILITY.md)
+- [Résultats et limites](docs/EXPERIMENTS.md)
+- [Modèle](model/README.md)
+- [Backend](backend/README.md)
+- [Frontend](frontend/README.md)
+- [Adaptateur ML](backend/app/ml/README.md)
+- [Kaggle](model/scripts/kaggle/README.md)
