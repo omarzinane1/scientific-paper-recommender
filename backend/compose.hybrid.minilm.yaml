@@ -1,0 +1,12 @@
+
+services:
+  api:
+    environment:
+      RECOMMENDER_MODE: hybrid
+      MODEL_ARTIFACT_PATH: /opt/model/artifacts/20261222T183500519901Z_90db4dc76cc2
+      PYTHONPATH: /app:/opt/model/src
+
+    volumes:
+      - ./app:/app/app:ro
+      - ../model/src:/opt/model/src:ro
+      - ../model/artifacts/models/production/20261222T183500519901Z_90db4dc76cc2:/opt/model/artifacts/20261222T183500519901Z_90db4dc76cc2:ro
