@@ -1,0 +1,83 @@
+
+name: Backend CI
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+    paths:
+      - 'backend/**'
+      - 'model/src/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'backend/**'
+      - 'model/src/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Validate Compose
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.test.yaml \
+            -f compose.concurrency.yaml \
+            config --quiet
+
+      - name: Build backend image
+        run: docker compose build api
+
+      - name: Start isolated PostgreSQL
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.test.yaml \
+            -f compose.concurrency.yaml \
+            up -d --wait postgres-test
+
+      - name: Run quality checks and tests
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.test.yaml \
+            -f compose.concurrency.yaml \
+            run --rm --no-deps api sh -ec '
+              uv sync --frozen --group dev --no-install-project
+              uv run --no-sync ruff check app migrations tests
+              uv run --no-sync ruff format --check app migrations tests
+              uv run --no-sync pytest tests -q
+            '
+
+      - name: Cleanup
+        if: always()
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.test.yaml \
+            -f compose.concurrency.yaml \
+            down --remove-orphans
