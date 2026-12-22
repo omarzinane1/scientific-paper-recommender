@@ -21,7 +21,6 @@ from app.models.onboarding import (
 )
 from tests.helpers import API, fetch_csrf, register
 
-
 ONBOARDING = f"{API}/onboarding/sessions"
 
 

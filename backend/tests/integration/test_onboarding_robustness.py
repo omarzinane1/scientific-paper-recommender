@@ -5,7 +5,6 @@ from fastapi.testclient import TestClient
 
 from tests.helpers import API, fetch_csrf, register
 
-
 ONBOARDING = f"{API}/onboarding/sessions"
 
 
