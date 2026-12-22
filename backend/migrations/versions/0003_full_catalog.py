@@ -1,4 +1,4 @@
-﻿"""Prepare full-scale scientific catalog.
+"""Prepare full-scale scientific catalog.
 
 Revision ID: 0003_full_catalog
 Revises: 0002_catalog
@@ -31,6 +31,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    raise RuntimeError(
-        "Manual migration required to preserve catalog data."
-    )
+    raise RuntimeError("Manual migration required to preserve catalog data.")
