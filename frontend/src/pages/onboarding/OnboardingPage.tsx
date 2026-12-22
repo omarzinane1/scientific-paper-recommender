@@ -230,7 +230,7 @@ function QuestionContent({
             <ExternalLink className="size-3" aria-hidden />
           </a>
           <span className="ml-auto rounded-full border border-border px-2 py-0.5">
-            mock-v1
+            {session.model_version}
           </span>
         </div>
 
@@ -346,7 +346,7 @@ function CompletedContent({
       {session.usable_count === 0 && (
         <p className="mt-4 rounded-md border border-border bg-secondary/60 px-3 py-2 text-sm leading-6 text-muted-foreground">
           Aucune réponse exploitable n’a été enregistrée. Les recommandations
-          restent générales et s’appuient sur le prior de démonstration.
+          restent générales et s’appuient sur le modèle de pertinence général.
         </p>
       )}
 
@@ -673,7 +673,7 @@ export function OnboardingPage() {
 
       <footer className="border-t border-border/70 px-5 py-4 text-xs text-muted-foreground sm:px-6">
         <div className="mx-auto max-w-4xl">
-          Prototype académique · scores mock-v1 · aucune donnée réelle
+          Prototype académique · {session?.model_version ?? "Research Discovery"}
         </div>
       </footer>
 

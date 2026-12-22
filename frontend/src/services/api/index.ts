@@ -4,10 +4,14 @@ import type { AuthApi } from './types'
 
 const mode = import.meta.env.VITE_API_MODE ?? 'hybrid'
 
-const auth: AuthApi = mode === 'mock' ? mockApi.auth : restApi.auth
+export const isMockMode = mode === 'mock'
+
+const auth: AuthApi = isMockMode
+  ? mockApi.auth
+  : restApi.auth
 
 export const api =
-  mode === 'mock'
+  isMockMode
     ? mockApi
     : {
         ...mockApi,

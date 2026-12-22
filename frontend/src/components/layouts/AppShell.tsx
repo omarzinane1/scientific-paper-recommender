@@ -32,7 +32,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { useAuth } from '@/features/auth/auth-context'
-import { api } from '@/services/api'
+import { api, isMockMode } from '@/services/api'
 import { cn, initials } from '@/lib/utils'
 
 function NavItem({
@@ -197,7 +197,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </Button>
         </div>
 
-        <AlertDialog>
+        {isMockMode && <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
               variant="ghost"
@@ -223,10 +223,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
-        </AlertDialog>
+        </AlertDialog>}
 
         <p className="mt-2 px-3 text-[11px] text-muted-foreground">
-          Données de démonstration · mock-v1
+          {isMockMode ? "Données de démonstration · mock-v1" : "Catalogue scientifique · API connectée"}
         </p>
       </div>
     </div>
@@ -353,7 +353,7 @@ export function AppShell() {
               />
             </form>
             <Badge variant="outline" className="hidden sm:inline-flex">
-              Mode démo
+              {isMockMode ? "Mode démo" : "Mode hybride"}
             </Badge>
             <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground lg:hidden">
               {initials(user?.display_name ?? 'Utilisateur')}
@@ -369,7 +369,7 @@ export function AppShell() {
 
         <footer className="border-t border-border/70 px-5 py-4 text-xs text-muted-foreground sm:px-8">
           <div className="mx-auto max-w-5xl">
-            Prototype académique · scores mock-v1 · aucune donnée réelle
+            {isMockMode ? "Prototype académique · scores mock-v1 · aucune donnée réelle" : "Prototype académique · recommandation scientifique personnalisée"}
           </div>
         </footer>
       </div>
