@@ -30,7 +30,7 @@ export interface Paper {
   abstract: string
   authors: string[]
   categories: string[]
-  published_at: string
+  published_at: string | null
   source_url: string
   my_rating: RatingValue | null
   is_favorite: boolean

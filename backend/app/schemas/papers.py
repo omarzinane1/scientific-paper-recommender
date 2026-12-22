@@ -10,7 +10,7 @@ class PaperOut(BaseModel):
     abstract: str
     authors: list[str]
     categories: list[str]
-    published_at: date
+    published_at: date | None
     source_url: str
     my_rating: Literal["like", "dislike"] | None = None
     is_favorite: bool = False

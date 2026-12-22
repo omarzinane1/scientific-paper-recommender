@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
-import { api, ApiError } from '@/services/api'
+import { api, ApiError, isMockMode } from '@/services/api'
 import type { RatingValue } from '@/services/api/types'
 import { formatDate } from '@/lib/utils'
 
@@ -81,7 +81,7 @@ export function PaperDetailPage() {
             }
             description={
               notFound
-                ? 'Il n’existe pas dans le catalogue de démonstration.'
+                ? 'Il n’existe pas dans le catalogue.'
                 : toMessage(error)
             }
             onRetry={notFound ? undefined : refetch}
@@ -99,7 +99,7 @@ export function PaperDetailPage() {
             ))}
             <span>{formatDate(paper.published_at)}</span>
             <span className="rounded-full border border-border px-2 py-0.5">
-              mock-v1
+              {isMockMode ? "mock-v1" : "arXiv"}
             </span>
           </div>
 
@@ -133,8 +133,7 @@ export function PaperDetailPage() {
               {paper.abstract}
             </p>
             <p className="mt-3 text-xs leading-5 text-muted-foreground">
-              Résumé de démonstration, reformulé pour le prototype. Le texte
-              officiel reste disponible via la source.
+              {isMockMode ? "Résumé de démonstration, reformulé pour le prototype." : "Résumé issu des métadonnées arXiv."} Le texte officiel reste disponible via la source.
             </p>
           </section>
 
@@ -163,8 +162,7 @@ export function PaperDetailPage() {
           <p className="mt-8 flex items-start gap-2 rounded-md border border-border bg-secondary/50 px-3 py-2 text-xs leading-5 text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
             <span>
-              Article issu du catalogue de démonstration. Aucun score de
-              pertinence en pourcentage n’est affiché.
+              {isMockMode ? "Article issu du catalogue de démonstration." : "Article issu du catalogue scientifique arXiv."} Aucun score de pertinence en pourcentage n’est affiché.
             </span>
           </p>
         </article>

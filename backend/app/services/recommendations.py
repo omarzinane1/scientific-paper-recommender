@@ -20,13 +20,15 @@ def _norm_popularity(paper: Paper, lo: int, hi: int) -> float:
 
 
 class RecommendationService:
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session, recommender=None) -> None:
         self.db = db
+        self.recommender = recommender
         self.papers = PaperRepository(db)
         self.ratings = RatingRepository(db)
 
     def list(self, *, user_id, model_version: str) -> RankedPage:
-        ratings = {r.paper_id: r.value for r in self.ratings.list_for_user(user_id)}
+        rating_history = self.ratings.list_for_user(user_id)
+        ratings = {r.paper_id: r.value for r in rating_history}
         rated_ids = set(ratings)
         from sqlalchemy import select
 
@@ -42,6 +44,57 @@ class RecommendationService:
             )
         ).all()
         excluded = rated_ids | {row[0] for row in asked_rows}
+
+        if self.recommender is not None:
+            ranked = self.recommender.recommend(
+                answers={
+                    r.paper_id: r.value
+                    for r in [
+                        item
+                        for item in rating_history
+                        if item.paper_id in self.recommender.row_by_id
+                    ][:100]
+                },
+                limit=10,
+                excluded_ids=excluded,
+            )
+
+            paper_ids = [item.paper_id for item in ranked]
+            favorites = self.papers.favorites_for(user_id, paper_ids)
+
+            papers = {
+                paper.id: paper
+                for paper in self.db.scalars(
+                    select(Paper).where(Paper.id.in_(paper_ids))
+                ).all()
+            }
+
+            items = [
+                RankedPaperOut(
+                    paper=paper_out(
+                        papers[item.paper_id],
+                        rating=None,
+                        is_favorite=item.paper_id in favorites,
+                    ),
+                    rank=rank,
+                    score=item.score,
+                    explanation=item.explanation,
+                    model_version=self.recommender.model_version,
+                )
+                for rank, item in enumerate(ranked, start=1)
+            ]
+
+            total = self.recommender.catalog_size - sum(
+                paper_id in self.recommender.row_by_id for paper_id in excluded
+            )
+
+            return RankedPage(
+                items=items,
+                page=1,
+                limit=10,
+                total=total,
+            )
+
         candidates = [p for p in self.db.query(Paper).all() if p.id not in excluded]
         lo, hi = _popularity_bounds(candidates)
 
@@ -64,11 +117,18 @@ class RecommendationService:
 
         scored.sort(key=lambda item: (-item[0], item[1].id))
         top = scored[:10]
+        favorites = self.papers.favorites_for(
+            user_id, [paper.id for _, paper, _ in top]
+        )
         items = []
         for index, (score, paper, explanation) in enumerate(top, start=1):
             items.append(
                 RankedPaperOut(
-                    paper=paper_out(paper, rating=None, is_favorite=False),
+                    paper=paper_out(
+                        paper,
+                        rating=None,
+                        is_favorite=paper.id in favorites,
+                    ),
                     rank=index,
                     score=max(0.0, min(1.0, score)),
                     explanation=explanation,

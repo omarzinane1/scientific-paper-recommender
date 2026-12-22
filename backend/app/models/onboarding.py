@@ -21,7 +21,7 @@ class OnboardingSession(Base):
     answered_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     usable_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     model_version: Mapped[str] = mapped_column(
-        String(32), nullable=False, default="mock-v1"
+        String(128), nullable=False, default="mock-v1"
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow

@@ -11,6 +11,7 @@ from app.models.onboarding import (
     OnboardingSession,
 )
 from app.models.paper import Paper
+from app.models.user import User
 from app.repositories.papers import PaperRepository
 from app.repositories.ratings import RatingRepository
 from app.schemas.onboarding import (
@@ -37,9 +38,10 @@ def _session_out(session: OnboardingSession) -> OnboardingSessionOut:
 
 
 class OnboardingService:
-    def __init__(self, db: Session, settings: Settings) -> None:
+    def __init__(self, db: Session, settings: Settings, recommender=None) -> None:
         self.db = db
         self.settings = settings
+        self.recommender = recommender
         self.papers = PaperRepository(db)
         self.ratings = RatingRepository(db)
 
@@ -53,12 +55,25 @@ class OnboardingService:
             .order_by(OnboardingSession.created_at.desc())
         )
 
+    def _lock_user(self, user_id) -> None:
+        self.db.scalar(select(User).where(User.id == user_id).with_for_update())
+
     def _get_session(self, user_id, session_id: str) -> OnboardingSession:
         try:
             sid = uuid.UUID(session_id)
         except ValueError as exc:
             raise ApiError(404, "NOT_FOUND", "Session introuvable.") from exc
-        session = self.db.get(OnboardingSession, sid)
+        self._lock_user(user_id)
+
+        session = self.db.scalar(
+            select(OnboardingSession)
+            .where(
+                OnboardingSession.id == sid,
+                OnboardingSession.user_id == user_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         if session is None or session.user_id != user_id:
             raise ApiError(404, "NOT_FOUND", "Session introuvable.")
         return session
@@ -68,6 +83,7 @@ class OnboardingService:
         return _session_out(session) if session else None
 
     def start(self, user_id, budget: int) -> OnboardingSessionOut:
+        self._lock_user(user_id)
         existing = self._get_active(user_id)
         if existing is not None:
             return _session_out(existing)
@@ -76,7 +92,11 @@ class OnboardingService:
             user_id=user_id,
             status=status,
             budget=budget,
-            model_version="mock-v1",
+            model_version=(
+                self.recommender.model_version
+                if self.recommender is not None
+                else "mock-v1"
+            ),
             completed_at=utcnow() if status == "completed" else None,
         )
         self.db.add(session)
@@ -87,8 +107,6 @@ class OnboardingService:
         return _session_out(session)
 
     def _mark_user_completed(self, user_id) -> None:
-        from app.models.user import User
-
         user = self.db.get(User, user_id)
         if user:
             user.onboarding_completed = True
@@ -115,6 +133,51 @@ class OnboardingService:
         asked = self._asked_paper_ids(session)
         rated = {r.paper_id for r in self.ratings.list_for_user(user_id)}
         excluded = asked | rated
+
+        if self.recommender is not None:
+            if session.model_version != self.recommender.model_version:
+                raise ApiError(
+                    409,
+                    "CONFLICT",
+                    "Session created with another model version.",
+                )
+
+            answers = dict(
+                self.db.execute(
+                    select(
+                        OnboardingQuestion.paper_id,
+                        OnboardingAnswer.value,
+                    )
+                    .join(
+                        OnboardingAnswer,
+                        OnboardingAnswer.question_id == OnboardingQuestion.id,
+                    )
+                    .where(OnboardingQuestion.session_id == session.id)
+                ).all()
+            )
+
+            historical_ids = set(
+                self.db.scalars(
+                    select(OnboardingQuestion.paper_id)
+                    .join(
+                        OnboardingSession,
+                        OnboardingSession.id == OnboardingQuestion.session_id,
+                    )
+                    .where(OnboardingSession.user_id == user_id)
+                ).all()
+            )
+
+            paper_id = self.recommender.select_next(
+                answers=answers,
+                budget=session.budget,
+                excluded_ids=excluded | historical_ids,
+            )
+
+            if paper_id is None:
+                return None
+
+            return self.db.get(Paper, paper_id)
+
         candidates = self.db.scalars(select(Paper)).all()
         candidates = [p for p in candidates if p.id not in excluded]
         if not candidates:
@@ -143,7 +206,6 @@ class OnboardingService:
         return candidates[0]
 
     def next(self, user_id, session_id: str) -> NextQuestionOut:
-        # shortcut: no row lock; concurrent next() can race on Postgres.
         session = self._get_session(user_id, session_id)
         if session.status != "active":
             return NextQuestionOut(session=_session_out(session), question=None)

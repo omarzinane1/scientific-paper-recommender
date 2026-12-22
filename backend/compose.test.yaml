@@ -1,0 +1,11 @@
+﻿services:
+  api:
+    environment:
+      APP_ENV: test
+      RECOMMENDER_MODE: mock
+      PYTHONPATH: /app
+    volumes:
+      - ./app:/app/app:ro
+      - ./tests:/app/tests:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./uv.lock:/app/uv.lock:ro

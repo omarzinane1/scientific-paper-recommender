@@ -8,7 +8,7 @@ import { PaperSkeleton } from '@/components/papers/PaperSkeleton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAsync } from '@/hooks/useAsync'
-import { api } from '@/services/api'
+import { api, isMockMode } from '@/services/api'
 import type { RatingValue } from '@/services/api/types'
 
 function toMessage(error: unknown) {
@@ -51,7 +51,7 @@ export function RecommendationsPage() {
           return next
         })
       }
-      // Le profil mock change : on recharge pour réordonner et exclure l’article.
+      // Le profil change : on recharge pour réordonner et exclure l’article.
       refetch()
     } catch (rateError) {
       setActionError(toMessage(rateError))
@@ -81,7 +81,7 @@ export function RecommendationsPage() {
           <h1 className="mt-1 font-serif text-3xl sm:text-4xl">Pour vous</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             {items.length > 0
-              ? `${items.length} article(s) classés à partir de votre profil de démonstration.`
+              ? `${items.length} article(s) classés à partir de votre profil.`
               : 'Votre sélection apparaîtra ici après le questionnaire.'}
           </p>
         </div>
@@ -98,9 +98,9 @@ export function RecommendationsPage() {
       <p className="mt-4 flex items-start gap-2 rounded-md border border-border bg-secondary/50 px-3 py-2 text-xs leading-5 text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <span>
-          L’indice de classement est un score de démonstration (mock-v1). Il
-          ordonne les articles ; ce n’est ni une probabilité ni un résultat
-          expérimental.
+          {isMockMode
+            ? "L’indice de classement est un score de démonstration (mock-v1). Il ordonne les articles ; ce n’est ni une probabilité ni un résultat expérimental."
+            : "Le score estime la pertinence de chaque article selon votre profil. Il sert au classement et ne constitue ni une probabilité calibrée ni un résultat expérimental."}
         </span>
       </p>
 
@@ -148,10 +148,10 @@ export function RecommendationsPage() {
           <>
             <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <Badge variant="outline">{data?.limit ?? items.length} maximum</Badge>
-              <Badge variant="outline">mock-v1</Badge>
+              <Badge variant="outline">{items[0].model_version}</Badge>
               <span>
                 {data?.total ?? items.length} article(s) candidat(s) dans le
-                catalogue de démonstration
+                {" "}{isMockMode ? "catalogue de démonstration" : "catalogue scientifique"}
               </span>
             </div>
             <div className="rounded-lg border border-border bg-card px-5 py-2 sm:px-7">
